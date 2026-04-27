@@ -46,17 +46,14 @@ return [
 
 'mysql' => [
     'driver' => 'mysql',
-    'url' => env('DB_URL'),
-    'host' => env('DB_HOST', '127.0.0.1'),
-    'port' => env('DB_PORT', '3306'),
-    'database' => env('DB_DATABASE', 'fim_system'), // Hard-coded fallback
-    'username' => env('DB_USERNAME', 'root'),       // Hard-coded fallback
-    'password' => env('DB_PASSWORD', ''),           // Hard-coded fallback
-    'unix_socket' => env('DB_SOCKET', ''),
+    'host' => '127.0.0.1',
+    'port' => '3306',
+    'database' => 'fim_system',
+    'username' => 'root',
+    'password' => '',
     'charset' => 'utf8mb4',
     'collation' => 'utf8mb4_unicode_ci',
     'prefix' => '',
-    'prefix_indexes' => true,
     'strict' => true,
     'engine' => null,
 ],
