@@ -1,0 +1,17 @@
+{
+    "db_config.php": {
+        "classification": "GOLD",
+        "department": "IT",
+        "min_level": "manager"
+    },
+    "payroll.xlsx": {
+        "classification": "Sensitive",
+        "department": "Finance",
+        "min_level": "staff"
+    },
+    "public_notice.txt": {
+        "classification": "Normal",
+        "department": "General",
+        "min_level": "staff"
+    }
+}

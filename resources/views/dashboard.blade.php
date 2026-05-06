@@ -1,59 +1,107 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>AFIM Dashboard</title>
+    <meta charset="UTF-8">
+    <title>FIM Security Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
     <style>
-        body { font-family: sans-serif; background: #f4f7f6; padding: 20px; }
-        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-        .tile { padding: 30px; color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .bg-green { background: #8db543; }
-        .bg-teal { background: #4ebbb1; }
-        .bg-yellow { background: #f1c40f; }
-        table { width: 100%; border-collapse: collapse; background: white; margin-top: 30px; }
-        th, td { padding: 12px; border: 1px solid #ddd; text-align: left; }
-        th { background: #eee; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f8f9fa; padding: 20px; }
+        .header { display: flex; align-items: center; justify-content: space-between; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; color: white; font-weight: bold; transition: 0.3s; text-decoration: none; display: inline-block; }
+        .btn-primary { background: #007bff; }
+        .btn-danger { background: #dc3545; font-size: 11px; padding: 5px 10px; }
+        
+        .badge { padding: 4px 8px; border-radius: 4px; color: white; font-size: 11px; }
+        .bg-success { background-color: #28a745; }
+        .bg-danger { background-color: #dc3545; }
+
+        .container { background: white; padding: 20px; margin-top: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        code { background: #eee; padding: 2px 4px; border-radius: 4px; font-family: 'Courier New', Courier, monospace; }
     </style>
 </head>
 <body>
-    <h1>AFIM - Automated File Integrity Monitoring</h1>
-    
-    <div class="grid">
-        <div class="tile bg-green">
-            <h2>Inventory</h2>
-            <p style="font-size: 2em;">{{ $totalProtected }}</p>
-            <p>Protected Metadata</p>
+    <div class="header">
+        <div>
+            <span style="font-size: 20px; font-weight: bold; color: #444;">FIM Security Dashboard</span>
         </div>
-        <div class="tile bg-teal">
-            <h2>Self-Healing</h2>
-            <p style="font-size: 2em;">{{ $healingEvents }}</p>
-            <p>Total Restorations</p>
-        </div>
-        <div class="tile bg-yellow">
-            <h2>System Status</h2>
-            <p style="font-size: 1.2em; margin-top: 20px;">ACTIVE & SECURE</p>
+
+        <div>
+            <button class="btn btn-primary" onclick="location.reload()">
+                <i class="fas fa-sync"></i> Refresh
+            </button>
         </div>
     </div>
 
-    <h3>Audit Trail (Record History)</h3>
-    <table>
-        <thead>
-            <tr>
-                <th>Timestamp</th>
-                <th>File Path</th>
-                <th>Event</th>
-                <th>Status</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach($history as $log)
-            <tr>
-                <td>{{ $log->timestamp }}</td>
-                <td>{{ $log->file_path }}</td>
-                <td>{{ $log->event_type }}</td>
-                <td><b style="color: green;">Healed</b></td>
-            </tr>
-            @endforeach
-        </tbody>
-    </table>
+    <div class="container">
+        <table id="logsTable" class="display" style="width:100%">
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th>Access Type</th>
+                    <th>Status</th>
+                    <th>Date and Time</th>
+                    <th>User</th>
+                    <th>Source (IP)</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($history as $log)
+                <tr>
+                    <td><strong>{{ $log->file_path }}</strong></td>
+                    
+                    <!-- Fixed Column: Access Type -->
+                    <td>
+                        <span style="text-transform: capitalize; font-weight: 500; color: #555;">
+                            {{ $log->access_type ?? 'Modify' }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="badge {{ $log->status == 'GRANTED' ? 'bg-success' : 'bg-danger' }}">
+                            {{ $log->status }}
+                        </span>
+                    </td>
+
+                    <!-- Note: Ensure your controller passes 'timestamp' or 'date_time' correctly -->
+                    <td>{{ $log->timestamp ?? $log->date_time }}</td>
+
+                    <td>{{ $log->user_name ?? $log->user_context ?? 'System' }}</td>
+
+                    <td><code>{{ $log->ip_address ?? '127.0.0.1' }}</code></td>
+
+                    <td>
+                        @if(Str::endsWith($log->details ?? $log->report, '.pdf'))
+                            <a href="{{ asset('reports/' . ($log->details ?? $log->report)) }}" target="_blank" class="btn btn-danger">
+                                <i class="fas fa-file-pdf"></i> Open PDF
+                            </a>
+                        @else
+                            {{ $log->details ?? $log->report }}
+                        @endif
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('#logsTable').DataTable({ 
+                order: [[3, 'desc']],
+                pageLength: 10,
+                responsive: true
+            });
+
+            // Refresh every 30 seconds to keep data current
+            setInterval(() => { 
+                window.location.reload(); 
+            }, 30000); 
+        });
+    </script>
 </body>
 </html>
