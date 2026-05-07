@@ -6,199 +6,185 @@ import time
 import getpass
 import requests
 import socket
+import logging
+import sys  # Required for Batch File detection
 from datetime import datetime
-from watchdog.observers import Observer
+from watchdog.observers.polling import PollingObserver as Observer
 from watchdog.events import FileSystemEventHandler
 from fpdf import FPDF 
 
-# --- 1. CONFIGURATION ---
+# --- CONFIGURATION ---
 WATCH_PATH = r'C:\FIM\Monitor'   
 WATCH_BACKUP = r'C:\FIM\Backup'
 ARCHIVE_PATH = r'C:\FIM\Archive' 
 REPORT_PATH = r'C:\Users\arifq\fim_dashboard\public\reports' 
+TELE_TOKEN = "8651569908:AAHO1utzFOrxOmUiQC-xvlysiXJLlavx_OY" 
+TELE_CHAT_ID = "8014109002" 
+DB_CONFIG = {'host': '127.0.0.1', 'user': 'root', 'password': '', 'database': 'fim_system'}
 
-DB_CONFIG = {
-    'host': '127.0.0.1', 
-    'user': 'root', 
-    'password': '', 
-    'database': 'fim_system'
-}
-
-TELE_TOKEN = "8653277716:AAHe8Wu8JZskWT6D8XL-uAkScIDpd394ydE" 
-TELE_CHAT_ID = "867516379" 
-
-# --- 2. PDF GENERATOR (HEADER TITLES UPDATED) ---
-def generate_pdf_report(file_name, status, user, ip, old_hash, new_hash, archive_id, archive_file):
+# --- PDF GENERATOR (STAYING SAME) ---
+def generate_pdf_report(file_path, status, user, ip, old_hash, new_hash, archive_id, archive_file, role):
     pdf = FPDF()
     pdf.add_page()
-    
     now = datetime.now().strftime('%d-%m-%Y %H:%M:%S')
-    is_granted = (status == "GRANTED")
-    
-    # Header logic
-    header_color = (0, 100, 0) if is_granted else (150, 0, 0)
-    title_text = "FIM FORENSIC AUDIT REPORT" if is_granted else "FORENSIC INCIDENT REPORT"
-    status_msg = "AUTHORIZED UPDATE" if is_granted else "UNAUTHORIZED MODIFICATION"
-    risk_level = "LOW" if is_granted else "CRITICAL"
-
-    # Main Green/Red Banner
+    header_color = (150, 0, 0) if role == "UNAUTHORIZED" else (0, 100, 0)
     pdf.set_fill_color(*header_color)
-    pdf.rect(0, 0, 210, 40, 'F') 
+    pdf.rect(0, 0, 210, 35, 'F')
     pdf.set_text_color(255, 255, 255)
-    pdf.set_font("Arial", 'B', 18)
+    pdf.set_font("Arial", 'B', 16)
     pdf.ln(5)
-    pdf.cell(190, 10, f"{title_text}", ln=True, align='C')
+    title = "FIM UNAUTHORIZED ACCESS REPORT" if role == "UNAUTHORIZED" else "FIM FORENSIC AUDIT REPORT"
+    pdf.cell(190, 10, title, ln=True, align='C')
     pdf.set_font("Arial", '', 10)
     pdf.cell(190, 6, f"Case Reference: FIM-{archive_id}", ln=True, align='C')
-    
     pdf.set_text_color(0, 0, 0)
     pdf.ln(15)
-    
-    # --- SECTION 1: INCIDENT CONTEXT ---
-    pdf.set_font("Arial", 'B', 12)
-    pdf.set_fill_color(230, 230, 230)
-    pdf.cell(190, 8, "1. INCIDENT CONTEXT", ln=True, fill=True, align='L')
-    pdf.ln(2)
-    pdf.set_font("Courier", '', 10)
-    pdf.cell(190, 6, f"User Identity : {user} ({ip})", ln=True)
-    pdf.cell(190, 6, f"Timestamp     : {now}", ln=True)
-    pdf.cell(190, 6, f"Affected File : {file_name}", ln=True)
-    pdf.cell(190, 6, f"Archive Saved : {archive_file} (Backup for rollback & evidence preservation)", ln=True)
-    pdf.cell(190, 6, f"System        : FIM Monitoring System v1.0", ln=True)
-    pdf.ln(5)
 
-    # --- SECTION 2: CRYPTOGRAPHIC EVIDENCE ---
-    pdf.set_font("Arial", 'B', 12)
-    pdf.cell(190, 8, "2. CRYPTOGRAPHIC EVIDENCE (SHA-3)", ln=True, fill=True, align='L')
+    pdf.set_font("Arial", 'B', 11)
+    pdf.set_fill_color(230, 230, 230)
+    pdf.cell(190, 7, " 1. INCIDENT CONTEXT", ln=True, fill=True)
     pdf.ln(2)
     pdf.set_font("Courier", '', 9)
-    pdf.multi_cell(190, 6, f"Trusted Hash  : {old_hash}")
-    pdf.multi_cell(190, 6, f"Detected Hash : {new_hash}")
-    pdf.ln(2)
-    pdf.set_font("Courier", '', 10)
-    pdf.cell(190, 6, "Analysis      : Hash mismatch detected, indicating file content was modified.", ln=True)
-    pdf.cell(190, 6, "Change Type   : MODIFIED", ln=True)
-    pdf.ln(5)
+    pdf.cell(190, 5, f"User Identity : {user} ({ip})", ln=True)
+    pdf.cell(190, 5, f"Timestamp     : {now}", ln=True)
+    pdf.cell(190, 5, f"Affected File : {os.path.basename(file_path)}", ln=True)
+    pdf.cell(190, 5, f"Archive Saved : {archive_file}", ln=True)
+    pdf.ln(4)
 
-    # --- SECTION 3: ACTION TAKEN ---
-    pdf.set_font("Arial", 'B', 12)
-    pdf.cell(190, 8, "3. ACTION TAKEN", ln=True, fill=True, align='L')
+    pdf.set_font("Arial", 'B', 11)
+    pdf.cell(190, 7, " 2. CRYPTOGRAPHIC EVIDENCE (SHA-3)", ln=True, fill=True)
     pdf.ln(2)
-    pdf.set_font("Arial", '', 10)
-    if is_granted:
-        pdf.cell(190, 6, "- User identity verified (ADMIN) via system authentication logs", ln=True)
-        pdf.cell(190, 6, "- Change request confirmed as authorized", ln=True)
-        pdf.cell(190, 6, "- Backup file successfully created for rollback", ln=True)
-        pdf.cell(190, 6, "- No malicious activity detected", ln=True)
-    else:
-        pdf.cell(190, 6, "- Unauthorized modification detected", ln=True)
-        pdf.cell(190, 6, "- Security alert triggered to administrator", ln=True)
-        pdf.cell(190, 6, "- File restored from secure backup", ln=True)
-    pdf.ln(5)
+    pdf.set_font("Courier", '', 8)
+    pdf.multi_cell(190, 5, f"Trusted Hash  : {old_hash}")
+    pdf.multi_cell(190, 5, f"Detected Hash : {new_hash}")
+    pdf.set_font("Courier", '', 9)
+    pdf.cell(190, 5, f"Action Type   : {status.upper()}", ln=True)
+    pdf.ln(4)
 
-    # --- SECTION 4: SYSTEM RESOLUTION ---
-    pdf.set_font("Arial", 'B', 12)
-    pdf.cell(190, 8, "4. SYSTEM RESOLUTION", ln=True, fill=True, align='L')
+    pdf.set_font("Arial", 'B', 11)
+    pdf.cell(190, 7, " 4. SYSTEM RESOLUTION", ln=True, fill=True)
     pdf.ln(2)
-    pdf.set_font("Courier", '', 10)
-    pdf.cell(190, 6, f"Status                : {status_msg}", ln=True)
-    pdf.cell(190, 6, f"Risk Level            : {risk_level}", ln=True)
-    pdf.cell(190, 6, f"Change Classification : {status_msg}", ln=True)
-    pdf.ln(5)
+    pdf.set_font("Courier", '', 9)
+    pdf.cell(190, 5, f"Status         : {role} ACCESS", ln=True)
+    pdf.cell(190, 5, f"Risk Level    : {'HIGH' if role == 'UNAUTHORIZED' else 'LOW'}", ln=True)
 
-    # --- SECTION 5: REPORT METADATA ---
-    pdf.set_font("Arial", 'B', 12)
-    pdf.cell(190, 8, "5. REPORT METADATA", ln=True, fill=True, align='L')
-    pdf.ln(2)
-    pdf.set_font("Arial", '', 9)
-    pdf.cell(190, 5, "Report Generated By : FIM Monitoring System", ln=True)
-    pdf.cell(190, 5, f"Generated Time      : {now} (System Generated)", ln=True)
-    
     report_name = f"report_{archive_id}.pdf"
     pdf.output(os.path.join(REPORT_PATH, report_name))
     return report_name
 
-# --- 3. TELEGRAM ALERT ---
-def send_telegram_alert(file_name, status, user, ip, archive_id, report_name):
-    status_label = "✅ AUTHORIZED CHANGE" if status == "GRANTED" else "🚨 UNAUTHORIZED CHANGE"
-    timestamp = datetime.now().strftime('%d-%m-%Y %H:%M:%S')
-    
-    message = (
-        f"{status_label}\n\n"
-        f"🆔 *Report ID:* `FIM-{archive_id}`\n"
-        f"📄 *File:* `{file_name}`\n"
-        f"📦 *Archive ID:* `{archive_id}`\n"
-        f"👤 *User:* `{user} (ADMIN)`\n"
-        f"🖥️ *IP:* `{ip}`\n"
-        f"⌚ *Timestamp:* `{timestamp}`"
-    )
-    
-    try:
-        requests.post(f"https://api.telegram.org/bot{TELE_TOKEN}/sendMessage", 
-                      data={"chat_id": TELE_CHAT_ID, "text": message, "parse_mode": "Markdown"})
-        
-        report_path = os.path.join(REPORT_PATH, report_name)
-        with open(report_path, "rb") as doc:
-            requests.post(f"https://api.telegram.org/bot{TELE_TOKEN}/sendDocument", 
-                          data={"chat_id": TELE_CHAT_ID}, files={"document": doc})
-    except Exception as e:
-        print(f"Telegram Error: {e}")
-
-# --- 4. MONITORING HANDLER ---
+# --- MONITORING HANDLER ---
 class FimHandler(FileSystemEventHandler):
-    def on_modified(self, event):
+    def on_any_event(self, event):
         if event.is_directory: return
-        file_name = os.path.basename(event.src_path)
-        username = getpass.getuser()
-        ip_addr = socket.gethostbyname(socket.gethostname())
-        archive_id = str(int(time.time()))
+        mapping = {'modified': 'EDIT', 'created': 'CREATE', 'deleted': 'DELETE', 'moved': 'MOVE'}
+        action = mapping.get(event.event_type, event.event_type.upper())
+        path = event.dest_path if event.event_type == 'moved' else event.src_path
+        self.process(path, action)
+
+    def process(self, src_path, action):
+        time.sleep(2)
+        full_path = os.path.abspath(src_path)
+        file_name = os.path.basename(full_path)
         
+        # --- 1. IDENTITY DETECTION (PRIORITIZE BATCH ARGUMENTS) ---
+        if len(sys.argv) > 2:
+            u_name = sys.argv[1]
+            pc_ip = sys.argv[2]
+        else:
+            u_name = getpass.getuser()
+            pc_ip = socket.gethostbyname(socket.gethostname())
+
+        # Clean strings to avoid matching errors
+        clean_name = u_name.strip().lower()
+
         try:
             db = mysql.connector.connect(**DB_CONFIG)
             cursor = db.cursor(buffered=True)
-            cursor.execute("SELECT sha3_hash FROM file_inventory WHERE file_path = %s", (file_name,))
-            record = cursor.fetchone()
             
-            if record:
-                with open(event.src_path, "rb") as f:
-                    new_hash = hashlib.sha3_256(f.read()).hexdigest()
+            # --- 2. PATH-BASED ACCESS CONTROL LOGIC ---
+            is_private_folder = "private monitor" in full_path.lower() #
 
-                if record[0] != new_hash:
-                    backup_file = os.path.join(WATCH_BACKUP, file_name)
-                    archive_name = f"{file_name}_ARC-ADMIN-{archive_id}.bak"
-                    
-                    if os.path.exists(backup_file):
-                        shutil.copy2(backup_file, os.path.join(ARCHIVE_PATH, archive_name))
+            if clean_name == "arifq": #
+                u_role = "ADMIN"
+                status_log = "AUTHORIZED CHANGE (GOLD)"
+                severity = "Low"
+                tele_emoji = "✅"
+            elif clean_name == "staff_user": #
+                if is_private_folder: #
+                    u_role = "UNAUTHORIZED"
+                    status_log = f"UNAUTHORIZED {action} ATTEMPT"
+                    severity = "High"
+                    tele_emoji = "🚨"
+                else:
+                    u_role = "STAFF"
+                    status_log = "AUTHORIZED CHANGE (STAFF)"
+                    severity = "Low"
+                    tele_emoji = "✅"
+            else:
+                u_role = "UNAUTHORIZED"
+                status_log = f"CRITICAL: UNKNOWN {action} DETECTED"
+                severity = "Critical"
+                tele_emoji = "💀"
 
-                    if username.lower() == 'arifq':
-                        status, severity = "GRANTED", "Low"
-                        shutil.copy2(event.src_path, backup_file)
-                        cursor.execute("UPDATE file_inventory SET sha3_hash=%s WHERE file_path=%s", (new_hash, file_name))
-                    else:
-                        status, severity = "DENIED", "Critical"
-                        shutil.copy2(backup_file, event.src_path)
+            # --- 3. CRYPTOGRAPHIC EVIDENCE ---
+            current_hash = "DELETED" if action == "DELETE" else "N/A"
+            if os.path.exists(full_path):
+                with open(full_path, "rb") as f:
+                    current_hash = hashlib.sha3_256(f.read()).hexdigest()
 
-                    pdf_file = generate_pdf_report(file_name, status, username, ip_addr, record[0], new_hash, archive_id, archive_name)
-                    send_telegram_alert(file_name, status, username, ip_addr, archive_id, pdf_file)
-                    
-                    query = """
-                    INSERT INTO audit_logs 
-                    (status, details, file_path, access_type, timestamp, user_name, ip_address, severity) 
-                    VALUES (%s, %s, %s, %s, NOW(), %s, %s, %s)
-                    """
-                    cursor.execute(query, (status, pdf_file, file_name, "Modify", username, ip_addr, severity))
+            cursor.execute("SELECT sha3_hash FROM file_inventory WHERE file_path = %s", (file_name,))
+            inv = cursor.fetchone()
+            old_h = inv[0] if inv else "NONE"
+
+            # --- 4. INCIDENT LOGGING & TELEGRAM ---
+            if (inv and inv[0] != current_hash) or (not inv and action == "CREATE") or (action == "DELETE"):
+                archive_id = str(int(time.time()))
+                archive_name = f"{file_name}_ARC-{archive_id}.bak"
+                
+                if os.path.exists(full_path):
+                    shutil.copy2(full_path, os.path.join(ARCHIVE_PATH, archive_name))
+                
+                pdf = generate_pdf_report(full_path, action, u_name, pc_ip, old_h, current_hash, archive_id, archive_name, u_role)
+                
+                if pdf:
+                    sql = """INSERT INTO audit_logs 
+                             (file_path, access_type, status, severity, timestamp, user_name, ip_address, details) 
+                             VALUES (%s, %s, %s, %s, NOW(), %s, %s, %s)"""
+                    cursor.execute(sql, (full_path, action, status_log, severity, u_name, pc_ip, pdf))
                     db.commit()
+                    
+                    if u_role == "UNAUTHORIZED":
+                        tele_msg = (
+                            f"{tele_emoji} {status_log}\n\n"
+                            f"📄 File: {file_name}\n"
+                            f"👤 PC User: {u_name}\n"
+                            f"🖥️ IP: {pc_ip}\n"
+                            f"🆔 ID: FIM-{archive_id}"
+                        )
+                    else:
+                        tele_msg = (
+                            f"{tele_emoji} {status_log}\n\n"
+                            f"🆔 Report ID: FIM-{archive_id}\n"
+                            f"📄 File: {file_name}\n"
+                            f"👤 User: {u_name} ({u_role})\n"
+                            f"🖥️ IP: {pc_ip}\n"
+                            f"⌚ Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+                        )
+
+                    requests.post(f"https://api.telegram.org/bot{TELE_TOKEN}/sendDocument", 
+                                  data={'chat_id': TELE_CHAT_ID, 'caption': tele_msg}, 
+                                  files={'document': open(os.path.join(REPORT_PATH, pdf), 'rb')})
             db.close()
-        except Exception as e: 
-            print(f"Error: {e}")
+        except Exception as e: logging.error(f"FIM Error: {e}")
 
 if __name__ == "__main__":
-    observer = Observer()
-    observer.schedule(FimHandler(), WATCH_PATH, recursive=False)
-    observer.start()
-    print("--- FIM MONITOR ACTIVE (SECTION HEADERS UPDATED) ---")
+    logging.basicConfig(level=logging.INFO)
+    logging.info("FIM ACTIVE")
+    obs = Observer()
+    # Recursive=True is needed to see the Private Monitor folder!
+    obs.schedule(FimHandler(), WATCH_PATH, recursive=True)
+    obs.start()
     try:
         while True: time.sleep(1)
-    except KeyboardInterrupt: 
-        observer.stop()
-    observer.join()
+    except: obs.stop()
+    obs.join()

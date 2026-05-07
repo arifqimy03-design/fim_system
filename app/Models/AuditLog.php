@@ -6,10 +6,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class AuditLog extends Model
 {
-    public $timestamps = false; // We use the custom 'timestamp' column
+    protected $table = 'audit_logs';
+
+    // Disable default Laravel timestamps because we use the 'timestamp' column from Python
+    public $timestamps = false; 
+
     protected $fillable = [
-    'file_path', 'classification', 'access_type', 
-    'status', 'date_time', 'user_context', 
-    'process_name', 'severity', 'report'
+    'file_path', 
+    'access_type', 
+    'status', 
+    'severity', 
+    'timestamp', 
+    'user_name', 
+    'details'
 ];
 }
