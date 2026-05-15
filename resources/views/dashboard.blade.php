@@ -1,93 +1,58 @@
 <x-app-layout>
     <div class="py-12 bg-gray-100 min-h-screen">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            
-            <div class="mb-6 bg-[#f4f4f2] border border-gray-300 rounded shadow-sm">
-                <details class="group" {{ request()->anyFilled(['status', 'user', 'ip']) ? 'open' : '' }}>
-                    <summary class="list-none cursor-pointer p-3 text-center hover:bg-gray-200">
-                        <span class="text-red-600 font-bold text-sm tracking-widest" style="color: #dc2626;">► FILTERS</span>
-                    </summary>
-                    <div class="p-8 border-t border-gray-300">
-                        <form action="{{ route('dashboard') }}" method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-12">
-                            <div>
-                                <h4 class="text-[#84b026] text-lg font-normal mb-4" style="color: #84b026;">What</h4>
-                                <select name="status" class="w-full text-sm border-gray-300 rounded text-black">
-                                    <option value="">Status (All)</option>
-                                    <option value="AUTHORIZED">AUTHORIZED</option>
-                                    <option value="UNAUTHORIZED">UNAUTHORIZED</option>
-                                </select>
-                            </div>
-                            <div>
-                                <h4 class="text-[#84b026] text-lg font-normal mb-4" style="color: #84b026;">Who</h4>
-                                <input type="text" name="user" placeholder="User Name" value="{{ request('user') }}" class="w-full text-sm border-gray-300 rounded text-black">
-                            </div>
-                            <div>
-                                <h4 class="text-[#84b026] text-lg font-normal mb-4" style="color: #84b026;">Source</h4>
-                                <input type="text" name="ip" placeholder="IP Address" value="{{ request('ip') }}" class="w-full text-sm border-gray-300 rounded text-black">
-                            </div>
-                            <div class="col-span-3 flex justify-center mt-6">
-                                <button type="submit" class="px-8 py-1 bg-[#84b026] text-white text-sm rounded font-bold" style="background-color: #84b026; color: white;">APPLY</button>
-                            </div>
-                        </form>
-                    </div>
-                </details>
-            </div>
-
-            <h2 class="text-[#4c51bf] text-xl font-semibold mb-4" style="color: #4c51bf;">Recent Security Events</h2>
+            <h2 class="text-[#4c51bf] text-xl font-semibold mb-4">Recent Security Events</h2>
 
             <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg border border-gray-200">
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm text-left" style="border-collapse: collapse; width: 100%;">
                         <thead style="background-color: #1e293b; color: white; text-transform: uppercase; font-size: 11px;">
                             <tr>
-                                <th style="padding: 16px; border-right: 1px solid #334155;">File Path</th>
-                                <th style="padding: 16px; border-right: 1px solid #334155;">Access Type</th>
-                                <th style="padding: 16px; border-right: 1px solid #334155; text-align: center;">Status</th>
-                                <th style="padding: 16px; border-right: 1px solid #334155; text-align: center;">Timestamp</th>
-                                <th style="padding: 16px; border-right: 1px solid #334155;">User</th>
-                                <th style="padding: 16px; text-align: center;">Details</th>
+                                <th style="padding: 16px;"><a href="{{ route('dashboard', ['sort' => 'file_path', 'order' => request('order') == 'asc' ? 'desc' : 'asc']) }}">FILE PATH</a></th>
+                                <th style="padding: 16px;"><a href="{{ route('dashboard', ['sort' => 'access_type', 'order' => request('order') == 'asc' ? 'desc' : 'asc']) }}">ACCESS TYPE</a></th>
+                                <th style="padding: 16px;"><a href="{{ route('dashboard', ['sort' => 'status', 'order' => request('order') == 'asc' ? 'desc' : 'asc']) }}">STATUS</a></th>
+                                <th style="padding: 16px;"><a href="{{ route('dashboard', ['sort' => 'timestamp', 'order' => request('order') == 'asc' ? 'desc' : 'asc']) }}">TIMESTAMP</a></th>
+                                <th style="padding: 16px;">USER</th>
+                                <th style="padding: 16px;">DETAILS</th>
                             </tr>
                         </thead>
-                        
-                        <tbody style="background-color: white; color: #111827;">
+                        <tbody style="background-color: white;">
                             @forelse($logs as $log)
                                 <tr style="border-bottom: 1px solid #f3f4f6;">
-                                    <td style="padding: 12px 16px; font-family: monospace; color: #4b5563; font-style: italic;">
-                                        {{ $log->file_path }}
+                                    <td style="padding: 12px 16px; font-family: monospace;">{{ $log->file_path }}</td>
+                                    <td style="padding: 12px 16px; font-weight: bold;">{{ $log->access_type }}</td>
+                                    <td style="padding: 12px 16px; font-weight: bold;">
+                                        @php
+                                            // Check if it's the critical Private Monitor folder
+                                            $isPrivate = str_contains(strtolower($log->file_path), 'private monitor');
+                                            $isAdmin = ($log->user_name === 'arifq');
+                                        @endphp
+
+                                        @if($isAdmin && $isPrivate)
+                                            <span style="color: #d4af37;">AUTHORIZED CHANGE (GOLD)</span>
+                                        @elseif($isAdmin && !$isPrivate)
+                                            <span style="color: #16a34a;">AUTHORIZED</span>
+                                        @elseif(str_contains($log->status, 'CRITICAL') || str_contains($log->status, 'UNAUTHORIZED'))
+                                            <span style="color: #dc2626;">{{ $log->status }}</span>
+                                        @else
+                                            <span style="color: #16a34a;">{{ $log->status }}</span>
+                                        @endif
                                     </td>
-                                    <td style="padding: 12px 16px; font-weight: 600; color: #374151;">
-                                        {{ $log->access_type ?? 'N/A' }}
-                                    </td>
-                                    <td style="padding: 12px 16px; text-align: center; font-weight: bold; color: {{ str_contains($log->status, 'UNAUTHORIZED') ? '#dc2626' : '#16a34a' }};">
-                                        {{ $log->status }}
-                                    </td>
-                                    <td style="padding: 12px 16px; text-align: center; white-space: nowrap; color: #6b7280;">
-                                        {{ \Carbon\Carbon::parse($log->timestamp)->format('d-m-Y H:i:s') }}
-                                    </td>
+                                    <td style="padding: 12px 16px;">{{ \Carbon\Carbon::parse($log->timestamp)->format('d-m-Y H:i:s') }}</td>
                                     <td style="padding: 12px 16px;">
-                                        <div style="font-weight: bold; color: #111827;">{{ $log->user_name }}</div>
+                                        <div style="font-weight: bold;">{{ $log->user_name }}</div>
                                         <div style="font-size: 10px; color: #9ca3af;">({{ $log->ip_address }})</div>
                                     </td>
-                                    <td style="padding: 12px 16px; text-align: center;">
+                                    <td style="padding: 12px 16px;">
                                         @if($log->details)
-                                            <a href="{{ asset('reports/' . $log->details) }}" target="_blank" 
-                                               style="display: inline-flex; align-items: center; background-color: #ef4444; color: white; font-size: 10px; font-weight: bold; padding: 6px 12px; border-radius: 4px; text-decoration: none;">
-                                                <svg style="width: 14px; height: 14px; margin-right: 4px;" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"></path>
-                                                </svg>
-                                                VIEW REPORT
-                                            </a>
+                                            <a href="{{ asset('reports/' . $log->details) }}" target="_blank" class="bg-red-600 text-white px-3 py-1 rounded text-xs font-bold">VIEW REPORT</a>
                                         @else
-                                            <span style="color: #d1d5db; font-size: 12px; font-style: italic;">N/A</span>
+                                            <span class="text-gray-300">N/A</span>
                                         @endif
                                     </td>
                                 </tr>
                             @empty
-                                <tr>
-                                    <td colspan="6" style="padding: 64px; text-align: center; color: #9ca3af; font-style: italic;">
-                                        No security events found.
-                                    </td>
-                                </tr>
+                                <tr><td colspan="6" class="p-8 text-center text-gray-500">No security events found.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -95,4 +60,11 @@
             </div>
         </div>
     </div>
+
+    <script>
+        // Real-time 24/7 Monitoring Auto-Refresh
+        setTimeout(function(){
+            window.location.reload();
+        }, 15000);
+    </script>
 </x-app-layout>

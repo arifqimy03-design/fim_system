@@ -8,18 +8,22 @@ use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller 
 {
-    public function index() 
+    public function index(Request $request) 
     {
         $user = Auth::user();
 
-        // Handle Unauthorized User (Tier 3)
-        // If status is not active, block access even if they are logged in.
         if ($user->status !== 'active') {
-            abort(403, 'Unauthorized: Your account is pending approval.');
+            abort(403, 'Unauthorized');
         }
 
-        // Fetch Dashboard Data
-        $history = DB::table('audit_logs')->orderBy('timestamp', 'desc')->get();
+        // Capture sorting parameters
+        $sortField = $request->query('sort', 'timestamp'); 
+        $sortOrder = $request->query('order', 'desc');
+
+        // Fetch logs with dynamic sorting
+        $history = DB::table('audit_logs')
+            ->orderBy($sortField, $sortOrder)
+            ->get();
         
         $maintenance = DB::table('system_settings')
             ->where('setting_key', 'maintenance_mode')
@@ -31,6 +35,10 @@ class DashboardController extends Controller
         
         $agentOnline = (time() - (int)$lastSeen) < 30;
 
-        return view('dashboard', compact('history', 'maintenance', 'agentOnline'));
+        return view('dashboard', [
+            'logs' => $history, 
+            'maintenance' => $maintenance, 
+            'agentOnline' => $agentOnline
+        ]);
     }
 }
