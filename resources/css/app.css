@@ -1,3 +1,13 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer utilities {
+    .bg-cyber-pattern {
+        background: linear-gradient(rgba(125, 42, 232, 0.7), rgba(125, 42, 232, 0.7)), 
+                    url('https://cdn.dailymaverick.co.za/i/BL7rs7ZR5ae94XHGKK9YgQUek-8=/1200x0/smart/filters:strip_exif()/file/dailymaverick/wp-content/uploads/2024/03/img-Federal-cybersecurity-image-iStock-1420039900.jpg');
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+    }
+}

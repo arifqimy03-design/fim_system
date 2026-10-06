@@ -1,47 +1,90 @@
-<x-guest-layout>
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Finnger - Login</title>
+    
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        .bg-cyber-body {
+            background-color: #0f172a;
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin: 0;
+        }
 
-    <form method="POST" action="{{ route('login') }}">
-        @csrf
+        .bg-cyber-body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://cdn.dailymaverick.co.za/i/BL7rs7ZR5ae94XHGKK9YgQUek-8=/1200x0/smart/filters:strip_exif()/file/dailymaverick/wp-content/uploads/2024/03/img-Federal-cybersecurity-image-iStock-1420039900.jpg');
+            background-size: cover;
+            background-position: center;
+            filter: blur(8px) brightness(0.4);
+            opacity: 0.4;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body class="bg-cyber-body">
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+    <!-- Card Wrapper -->
+    <div class="bg-white rounded-[32px] shadow-2xl border border-gray-100 w-full max-w-5xl min-h-[600px] flex overflow-hidden">
+        
+        <!-- LEFT: Login Form -->
+        <div class="w-1/2 p-16 flex flex-col justify-center">
+            <div class="space-y-6">
+                <div class="text-indigo-600 font-bold text-sm uppercase tracking-widest flex items-center gap-2">
+                    <span class="w-2 h-4 bg-indigo-600 rounded-sm"></span> File Integrity Monitoring
+                </div>
+                <h1 class="text-4xl font-black text-slate-900">Hello,<br>Welcome Back</h1>
+                
+                <form method="POST" action="{{ route('login') }}" class="space-y-4">
+                    @csrf
+                    
+                    <!-- Error Message Display -->
+                    @if ($errors->any())
+                        <div class="bg-red-50 text-red-600 p-3 rounded-xl text-xs font-semibold border border-red-200">
+                            {{ $errors->first() }}
+                        </div>
+                    @endif
+
+                    <input type="email" name="email" placeholder="stanley@gmail.com" class="w-full p-4 rounded-xl border border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 outline-none transition">
+                    <input type="password" name="password" placeholder="••••••••••••" class="w-full p-4 rounded-xl border border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 outline-none transition">
+                    
+                    <div class="flex justify-between text-xs text-slate-400 font-semibold">
+                        <label class="flex items-center gap-2"><input type="checkbox"> Remember me</label>
+                        <a href="#" class="hover:text-indigo-600">Forgot Password?</a>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold hover:bg-indigo-700 transition">Sign In</button>
+                </form>
+
+                <div class="text-center pt-2">
+                    <p class="text-xs font-semibold text-slate-400">
+                        Don't have an account? 
+                        <a href="{{ route('register') }}" class="text-indigo-600 hover:text-indigo-700 font-bold ml-1">Sign Up</a>
+                    </p>
+                </div>
+            </div>
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+        <!-- RIGHT: Cybersecurity Graphic -->
+        <div class="w-1/2 bg-slate-900 flex items-center justify-center overflow-hidden">
+            <img src="https://theforage.wpengine.com/wp-content/uploads/2022/12/what-is-cybersecurity-1536x947.jpg" 
+                 alt="Cybersecurity Infrastructure" 
+                 class="w-full h-full object-cover opacity-90">
         </div>
-
-        <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
-            </label>
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
-                    {{ __('Forgot your password?') }}
-                </a>
-            @endif
-
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
-        </div>
-    </form>
-</x-guest-layout>
+    </div>
+</body>
+</html>
