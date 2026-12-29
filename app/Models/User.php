@@ -2,36 +2,74 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable;
 
     protected $fillable = [
         'name',
+        'username',
         'email',
         'password',
-        'role',   // Added
-        'status', // Added
+        'two_factor_enabled',
+        'role',
+        'status',
+        'approval_token',
+        'email_verified_at',
     ];
 
     protected $hidden = [
         'password',
         'remember_token',
+        'approval_token',
     ];
 
-    // Helper to check if Admin
-    public function isAdmin()
+    protected function casts(): array
     {
-        return $this->role === 'admin';
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'two_factor_enabled' => 'boolean',
+        ];
     }
 
-    // Helper to check if Staff
-    public function isStaff()
+    public function hasTwoFactorEnabled(): bool
     {
-        return $this->role === 'staff';
+        return (bool) $this->two_factor_enabled;
+    }
+
+    public function isAdmin(): bool
+    {
+        return strtolower((string) $this->role) === 'admin';
+    }
+
+    public function isStaff(): bool
+    {
+        return strtolower((string) $this->role) === 'staff';
+    }
+
+    public function normalizedStatus(): string
+    {
+        return strtolower((string) ($this->status ?? 'pending'));
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->normalizedStatus() === 'approved';
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->normalizedStatus() === 'suspended';
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->normalizedStatus() === 'rejected';
     }
 }
