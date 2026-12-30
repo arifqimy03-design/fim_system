@@ -1,0 +1,26 @@
+FIM evaluation, 30-12-2026 15:45
+
+DETECTION
+Change      Detected  Average s   Min s   Max s
+CREATE         10/10       2.88    2.23    3.65
+EDIT           10/10       2.92    2.23    3.24
+DELETE         10/10       3.00    2.23    3.65
+RENAME         10/10       2.82    2.23    3.66
+Detection rate: 40/40 = 100.0%
+Average detection time: 2.91 s (change to audit log record)
+
+FALSE ALERTS
+READ          0/10
+TOUCH         0/10
+SAME_CONTENT  0/10
+False-alert rate: 0/30 = 0.0%
+
+RESOURCE USE (fim_monitor.py only, share of the whole CPU)
+Idle:       CPU average 0.16% (max 2.33%), memory average 43.3 MB (max 43.4 MB)
+Under test: CPU average 0.41% (max 5.30%), memory average 42.1 MB (max 44.9 MB)
+
+TEST MACHINE
+OS: Windows 11 (10.0.26300)
+Processor: Intel64 Family 6 Model 154 Stepping 3, GenuineIntel, 16 logical cores
+RAM: 15.6 GB, free disk: 34 GB
+Python: 3.14.2

@@ -171,6 +171,7 @@ def write_canary():
 def run_forever():
     computer = os.environ.get("COMPUTERNAME", "")
     applied, targets, shown = {}, [], {}
+    identities = {}   # path -> file ID that got the audit rule
     last_id, next_refresh, next_cleanup = None, 0, 0
     failed, canary_seen, next_canary, next_health, next_canary_rule = set(), 0, 0, 0, 0
 
@@ -187,9 +188,14 @@ def run_forever():
                     cursor.execute("SELECT target_path, target_type FROM monitored_files")
                     targets = [(path, kind) for path, kind in cursor.fetchall() if path]
                     for path, kind in targets:
-                        # New targets at once; all rules are checked again every 10 minutes
-                        if os.path.exists(path) and now - applied.get(path, 0) > 600:
+                        # New targets at once; all rules are checked again every 10 minutes.
+                        # A new file ID means it was deleted and made again, so the rule is gone.
+                        if not os.path.exists(path):
+                            continue
+                        file_id = os.stat(path).st_ino
+                        if now - applied.get(path, 0) > 600 or file_id != identities.get(path):
                             if audit_target(path, kind):
+                                identities[path] = file_id
                                 if path not in applied:
                                     print(f"[audit] watching {path}")
                                 applied[path] = now

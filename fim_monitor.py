@@ -856,7 +856,13 @@ def restore(cursor, row_id, path, kind, stored):
 # --- DASHBOARD TARGETS ---
 def watch(observer, watches, folder, recursive):
     key = (norm(folder), recursive)
-    if key not in watches and os.path.isdir(folder):
+    current = watches.get(key)
+    if current is not None:
+        if any(e.watch == current and e.is_alive() for e in observer.emitters):
+            return
+        # The folder was deleted (and maybe made again), so the old watch is dead
+        observer.unschedule(watches.pop(key))
+    if os.path.isdir(folder):
         watches[key] = observer.schedule(FimHandler(), folder, recursive=recursive)
 
 
@@ -943,11 +949,11 @@ def sync_registered_targets(observer, watches, startup=False):
             if startup:
                 for root in WATCH_PATHS:
                     check_default_folder(cursor, root, rows)
-            new = [p for p in current if p not in TARGETS]
             TARGETS.clear()
             TARGETS.update(current)
         db.commit()
-        for path in new:
+        # Every pass, so a folder that was deleted and made again is watched again
+        for path in current:
             if current[path] == 'folder':
                 watch(observer, watches, path, True)
             else:
