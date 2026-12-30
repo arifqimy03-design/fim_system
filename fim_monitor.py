@@ -231,6 +231,14 @@ def change_category(current, trusted):
     return "CREATE" if trusted == DELETED else "MODIFY"
 
 
+def real_action(action, current, trusted):
+    """Word, Excel and Paint save by removing the file and writing a new one.
+    The file is still there, so it is an edit and not a delete or a create."""
+    if action in ("DELETE", "CREATE") and current != DELETED and trusted != DELETED:
+        return "EDIT"
+    return action
+
+
 # --- REPORT (Audit report design) ---
 NAVY, GOLD, RULE = (15, 35, 75), (170, 135, 60), (225, 225, 225)
 
@@ -421,6 +429,7 @@ def handle_change(path, action):
                 current = file_hash(path)          # it may have changed while waiting
                 if current == trusted:
                     return
+                action = real_action(action, current, trusted)
                 allowed = identity.authorize(cursor, check, path, staff_may_change)
                 role = check["role"] or "unknown"
                 user = {"name": check["user"] or "unverified"}
@@ -433,6 +442,7 @@ def handle_change(path, action):
                               if check["identity"] == identity.VERIFIED else f"UNAUTHORIZED {action}")
             else:
                 # Legacy mode: dual verification is switched off by the Admin setting
+                action = real_action(action, current, trusted)
                 user = get_active_login_user(cursor)
                 role = user["role"]
                 if not user["authenticated"] or role not in ("admin", "staff", "basic", "user"):
