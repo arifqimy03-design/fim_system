@@ -33,3 +33,5 @@ chain.head
 public/reports/
 vendor/
 node_modules/
+
+storage/framework/views/*.php
