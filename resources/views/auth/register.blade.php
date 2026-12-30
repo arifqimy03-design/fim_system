@@ -34,6 +34,13 @@
             opacity: 0.4;
             z-index: -1;
         }
+
+        .field-invalid,
+        .field-invalid:focus {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 1px #ef4444 !important;
+            background-color: #fef2f2;
+        }
     </style>
 </head>
 <body class="bg-cyber-body p-4">
@@ -76,7 +83,7 @@
                             oninput="renderPasswordFeedback()"
                             required
                             autofocus
-                            class="w-full px-4 py-3 rounded-xl border border-gray-300 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 outline-none transition"
+                            class="w-full px-4 py-3 rounded-xl border border-gray-300 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 outline-none transition @error('name') field-invalid @enderror"
                         >
                     </div>
 
@@ -89,7 +96,7 @@
                             value="{{ old('email') }}"
                             oninput="renderPasswordFeedback()"
                             required
-                            class="w-full px-4 py-3 rounded-xl border border-gray-300 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 outline-none transition"
+                            class="w-full px-4 py-3 rounded-xl border border-gray-300 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 outline-none transition @error('email') field-invalid @enderror"
                         >
                     </div>
 
@@ -113,7 +120,7 @@
                                 required
                                 autocomplete="new-password"
                                 oninput="renderPasswordFeedback()"
-                                class="w-full px-4 py-3 pr-11 rounded-xl border border-gray-300 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 outline-none transition"
+                                class="w-full px-4 py-3 pr-11 rounded-xl border border-gray-300 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 outline-none transition @error('password') field-invalid @enderror"
                             >
                             <button
                                 type="button"
@@ -332,18 +339,46 @@
             renderPasswordFeedback();
 
             const form = document.querySelector('form[action="{{ route('register.store') }}"]');
-            if (form) {
-                form.addEventListener('submit', function (e) {
-                    const input = document.getElementById('password');
-                    if (!input) return;
-                    const { meetsAllRequirements } = evaluatePassword(input.value);
-                    renderPasswordFeedback();
-                    if (!meetsAllRequirements) {
-                        e.preventDefault();
-                        input.focus();
-                    }
-                });
+            if (!form) return;
+
+            const fields = {
+                name: document.getElementById('name'),
+                email: document.getElementById('email'),
+                password: document.getElementById('password')
+            };
+
+            function isInvalid(key) {
+                const input = fields[key];
+                if (key === 'password') return !evaluatePassword(input.value).meetsAllRequirements;
+                return input.value.trim() === '' || !input.checkValidity();
             }
+
+            // Red box clears as soon as the field is corrected
+            Object.values(fields).forEach(function (input) {
+                input.addEventListener('input', function () {
+                    Object.keys(fields).forEach(function (key) {
+                        if (fields[key].classList.contains('field-invalid') && !isInvalid(key)) {
+                            fields[key].classList.remove('field-invalid');
+                        }
+                    });
+                });
+            });
+
+            form.addEventListener('submit', function (e) {
+                renderPasswordFeedback();
+
+                let firstInvalid = null;
+                Object.keys(fields).forEach(function (key) {
+                    const invalid = isInvalid(key);
+                    fields[key].classList.toggle('field-invalid', invalid);
+                    if (invalid && !firstInvalid) firstInvalid = fields[key];
+                });
+
+                if (firstInvalid) {
+                    e.preventDefault();
+                    firstInvalid.focus();
+                }
+            });
         });
     </script>
 </body>

@@ -459,7 +459,7 @@
 
                                     $controlUrl = !empty($item->id) && $hasControlRoute ? route('fim.targets.control', $item->id) : null;
                                 ?>
-                                <tr style="border-bottom: 1px solid #f3f4f6;" class="hover:bg-gray-50" data-target-path="<?php echo e(strtolower($item->target_path)); ?>">
+                                <tr style="border-bottom: 1px solid #f3f4f6;" class="hover:bg-gray-50" data-target-path="<?php echo e(strtolower($item->target_path)); ?>" data-row-status="<?php echo e($rawStatus); ?>">
                                     <td>
                                         <div class="fim-pick-row">
                                         <?php if($canBulk): ?>
@@ -952,6 +952,26 @@
                     browseBtn.textContent = 'Browse';
                 }
             });
+
+            // Show decisions made elsewhere (for example the Telegram buttons) without a manual refresh
+            const rowStatuses = (root) => Array.from(root.querySelectorAll('tr[data-row-status]'))
+                .map((tr) => tr.getAttribute('data-target-path') + '=' + tr.getAttribute('data-row-status'))
+                .join('|');
+            const userIsBusy = () => !!document.querySelector('.is-open, .fim-pick:checked')
+                || !!(pathInput && pathInput.value.trim());
+
+            setInterval(async function () {
+                if (document.hidden || userIsBusy()) return;
+                try {
+                    const res = await fetch(window.location.href, {
+                        cache: 'no-store',
+                        headers: { 'Accept': 'text/html' }
+                    });
+                    if (!res.ok || res.redirected) return;
+                    const latest = new DOMParser().parseFromString(await res.text(), 'text/html');
+                    if (rowStatuses(latest) !== rowStatuses(document) && !userIsBusy()) location.reload();
+                } catch (_) {}
+            }, 5000);
 
             <?php if($hasWdStartRoute || $hasWdStopRoute): ?>
                 const statusUrl = '<?php echo e(route('admin.watchdog.status')); ?>';

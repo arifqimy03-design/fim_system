@@ -1,0 +1,15 @@
+W01 | Open /dashboard without login | Sent to login page | HTTP 302 to /login | PASS
+W02 | Open /analytics without login | Sent to login page | HTTP 302 to /login | PASS
+W03 | Open /fim/targets without login | Sent to login page | HTTP 302 to /login | PASS
+W04 | Open /admin/users without login | Sent to login page | HTTP 302 to /login | PASS
+W05 | Login form sent without CSRF token | Rejected (HTTP 419) | HTTP 419 | PASS
+W06 | SQL injection in the email box | Login refused | HTTP 422, refused | PASS
+W07 | SQL injection in the password box | Login refused | HTTP 422, refused | PASS
+W08 | Script (XSS) in the email box | Script not returned as code | HTTP 422, not found in page | PASS
+W09 | Many wrong passwords (brute force) | Blocked within 10 tries | blocked at try 6 | PASS
+W10 | Send OTP code without entering password | Rejected | HTTP 419 | PASS
+W11 | Open secret files through the browser | Not available | none opened | PASS
+W12 | Cause an error page | No internal details shown | HTTP 405, internal details shown | FAIL
+W13 | Security headers on the login page | Headers present | missing: X-Frame-Options, X-Content-Type-Options | FAIL
+
+11/13 PASS

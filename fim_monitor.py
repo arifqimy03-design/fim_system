@@ -854,6 +854,43 @@ def restore(cursor, row_id, path, kind, stored):
 
 
 # --- DASHBOARD TARGETS ---
+# --- CONTENT CHECK ---
+RESCAN_SECONDS = 10   # how often the content of every monitored file is compared
+RESCAN_CONFIRM = 3    # extra wait, so the folder watcher handles normal changes first
+
+
+def rescan_once(reported):
+    """One pass over every monitored file. 'reported' holds the changes already handled."""
+    with LOCK:
+        found = {item for root in [*TARGETS, *WATCH_PATHS] for item in mismatches(root)
+                 if is_watched(item[0])}
+    reported.intersection_update((path, current) for path, current, _ in found)
+    if not found:
+        return
+    time.sleep(RESCAN_CONFIRM)
+    for path, current, trusted in found:
+        if (path, current) in reported:
+            continue
+        # Skip it if the folder watcher has already dealt with this change
+        if file_hash(path) != current or file_hash(backup_path(path)) != trusted:
+            continue
+        reported.add((path, current))
+        action = "DELETE" if current == DELETED else "CREATE" if trusted == DELETED else "EDIT"
+        handle_change(path, action)
+
+
+def rescan_forever():
+    """The folder watcher only sees a change of file size or time. A change that keeps
+    both the same is found here, because the SHA3-256 of the content is compared."""
+    reported = set()
+    while True:
+        time.sleep(RESCAN_SECONDS)
+        try:
+            rescan_once(reported)
+        except Exception as e:
+            logging.error(f"Content check error: {e}")
+
+
 def watch(observer, watches, folder, recursive):
     key = (norm(folder), recursive)
     current = watches.get(key)
@@ -1054,6 +1091,7 @@ if __name__ == "__main__":
                     for path in WATCH_PATHS:
                         watch(observer, watches, path, True)
                     verified = True
+                    threading.Thread(target=rescan_forever, daemon=True).start()
                     logging.info("FIM SYSTEM: MONITORING ACTIVE")
             except Exception as e:
                 logging.error(f"Target sync loop error: {e}")

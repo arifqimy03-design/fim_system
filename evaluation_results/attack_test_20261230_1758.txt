@@ -1,0 +1,20 @@
+N01 | Dashboard port 8000 open to the network | only on this computer | PASS
+N02 | Identity helper port 8765 open to the network | only on this computer | PASS
+N03 | Database (MariaDB) port 3306 open to the network | OPEN on the network address | FAIL
+S01 | Session cookie is hidden from scripts and other sites | HttpOnly and SameSite set | PASS
+S02 | Attacker cannot find which email is registered | same message | PASS
+S03 | Dashboard after password only (OTP skipped) | not opened | PASS
+S04 | Session ID changes after login (session fixation) | changed | PASS
+P01 | Staff adds a monitored target | HTTP 403 | PASS
+P02 | Staff starts the monitoring | HTTP 403 | PASS
+P03 | Staff changes Dual Verification | HTTP 403 | PASS
+P04 | Staff sends role=admin with the profile form | still Staff | PASS
+I01 | SQL injection in the dashboard search | HTTP 200, no effect | PASS
+I02 | SQL injection in the sort option | HTTP 200, no effect | PASS
+I03 | Script (XSS) in the dashboard search | HTTP 200, no effect | PASS
+S05 | Form sent from another site (no CSRF token) | HTTP 419 | PASS
+S06 | Use a copied cookie after logout | HTTP 302 | PASS
+S07 | Guess the OTP many times | blocked at try 5 | PASS
+M01 | Change a file but keep the same size and time | skipped (file missing, empty or not given) | NOT RUN
+
+16/17 PASS
