@@ -15,7 +15,6 @@ putenv('DB_HOST=127.0.0.1');
 putenv('DB_PORT=3306');
 putenv('DB_DATABASE=fim_system');
 putenv('DB_USERNAME=root');
-putenv('DB_PASSWORD=');
 
 // Determine if the application is in maintenance mode...
 if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php')) {

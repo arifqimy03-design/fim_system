@@ -12,7 +12,7 @@ import sys
 
 KEY_FILE = r'C:\FIM\chain.key'    # secret, kept outside the database
 HEAD_FILE = r'C:\FIM\chain.head'  # remembers the end of the chain
-DB_CONFIG = {'host': '127.0.0.1', 'user': 'root', 'password': '', 'database': 'fim_system'}
+from db_config import DB_CONFIG  # password comes from .env
 GENESIS = "0" * 64
 
 

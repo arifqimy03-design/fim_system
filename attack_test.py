@@ -17,6 +17,8 @@ from datetime import datetime
 
 import requests
 
+from db_config import DB_CONFIG
+
 BASE = "http://127.0.0.1:8000"      # local dashboard only
 AJAX = {"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"}
 results = []
@@ -193,7 +195,7 @@ def hidden_change_test():
         add("M01", name, None, "skipped (file missing, empty or not given)")
         return
     import mysql.connector
-    db = mysql.connector.connect(host="127.0.0.1", user="root", password="", database="fim_system",
+    db = mysql.connector.connect(host="127.0.0.1", user="root", password=DB_CONFIG["password"], database="fim_system",
                                  autocommit=True)
     cursor = db.cursor()
 

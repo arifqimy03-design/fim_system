@@ -50,7 +50,7 @@ return [
     'port' => '3306',
     'database' => 'fim_system',
     'username' => 'root',
-    'password' => '',
+    'password' => env('DB_PASSWORD', ''),
     'charset' => 'utf8mb4',
     'collation' => 'utf8mb4_unicode_ci',
     'prefix' => '',

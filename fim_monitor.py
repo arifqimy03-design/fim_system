@@ -36,7 +36,7 @@ def env_value(name):
 
 TELE_TOKEN = env_value("TELEGRAM_BOT_TOKEN")
 TELE_CHAT_ID = env_value("TELEGRAM_CHAT_ID")
-DB_CONFIG = {'host': '127.0.0.1', 'user': 'root', 'password': '', 'database': 'fim_system'}
+from db_config import DB_CONFIG  # password comes from .env
 
 DELETED = "DELETED"
 LOCK = threading.RLock()

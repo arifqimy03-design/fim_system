@@ -16,7 +16,7 @@ from datetime import datetime
 import mysql.connector
 import psutil
 
-DB_CONFIG = {'host': '127.0.0.1', 'user': 'root', 'password': '', 'database': 'fim_system'}
+from db_config import DB_CONFIG  # password comes from .env
 FOLDER = r"C:\FIM\EvalTest"
 RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "evaluation_results")
 TRIALS = 10          # per type of change

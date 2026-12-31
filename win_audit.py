@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 
 import mysql.connector
 
-DB_CONFIG = {'host': '127.0.0.1', 'user': 'root', 'password': '', 'database': 'fim_system'}
+from db_config import DB_CONFIG  # password comes from .env
 
 SYSTEM32 = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
 POWERSHELL = os.path.join(SYSTEM32, "WindowsPowerShell", "v1.0", "powershell.exe")
